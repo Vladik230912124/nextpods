@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXT POD MARKET</title>
+<style>
+body { margin:0; font-family: Arial, sans-serif; background:#111; color:#fff; }
+header { display:flex; align-items:center; padding:20px; background:#16181c; }
+header .logo { display:flex; align-items:center; gap:12px; }
+header .logo img { width:50px; height:50px; object-fit:cover; border-radius:8px; }
+header .logo h1 { margin:0; font-size:24px; font-weight:bold; color:#ff4d4d; }
+.products { display:flex; flex-wrap:wrap; gap:20px; padding:20px; justify-content:center; }
+.product { background:#222; padding:10px; border-radius:10px; width:200px; text-align:center; position:relative; }
+.product img { width:100%; height:150px; object-fit:cover; border-radius:8px; }
+button { background:#ff2d2d; border:none; color:#fff; padding:8px 12px; border-radius:6px; cursor:pointer; margin-top:5px; }
+#cart { position:fixed; bottom:20px; right:20px; background:#222; padding:15px; border-radius:12px; display:none; width:250px; }
+#cart div { margin-bottom:5px; }
+#orderPanel, #adminPanel { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); justify-content:center; align-items:center; display:flex; z-index:1000; }
+.panel { background:#222; padding:20px; border-radius:10px; width:300px; }
+.panel input { width:100%; margin-bottom:10px; padding:6px; border-radius:5px; border:none; }
+.panel h3 { margin-top:0; color:#ff4d4d; text-align:center; }
+.ageCheck { position:fixed; top:0; left:0; width:100%; height:100%; background:#111; display:flex; flex-direction:column; justify-content:center; align-items:center; z-index:9999; }
+.ageCheck h2 { margin-bottom:20px; }
+.ageCheck button { margin:5px; padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
+.ageCheck .yes { background:#ff2d2d; color:#fff; }
+.ageCheck .no { background:#555; color:#fff; }
+#ordersList { position:fixed; top:80px; right:20px; width:300px; max-height:400px; overflow:auto; background:#222; padding:10px; border-radius:10px; display:none; }
+#ordersList h3 { margin-top:0; color:#ff4d4d; text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="ageCheck" id="ageCheck">
+<h2>Вам есть 18 лет?</h2>
+<div>
+<button class="yes" onclick="ageAllowed()">Да</button>
+<button class="no" onclick="ageDenied()">Нет</button>
+</div>
+</div>
+
+<header>
+<div class="logo">
+<img src="images/logo.png" alt="Логотип">
+<h1>NEXT POD MARKET</h1>
+</div>
+</header>
+
+<div class="products" id="products"></div>
+
+<div id="cart">
+<h3>Корзина</h3>
+<div id="cartItems"></div>
+<button onclick="showOrderPanel()">Заказать</button>
+</div>
+
+<div id="orderPanel">
+<div class="panel">
+<h3>Оформление заказа</h3>
+<input id="orderName" placeholder="Имя">
+<input id="orderSurname" placeholder="Фамилия">
+<input id="orderPhone" placeholder="Телефон">
+<input id="orderCity" placeholder="Город">
+<input id="orderNova" placeholder="Номер Новой почты">
+<button onclick="submitOrder()">Отправить</button>
+<button onclick="closeOrderPanel()">Закрыть</button>
+</div>
+</div>
+
+<div id="adminPanel">
+<div class="panel">
+<h3>Добавить товар</h3>
+<input id="pName" placeholder="Название товара">
+<input id="pPrice" placeholder="Цена">
+<input id="pImg" placeholder="Путь к картинке">
+<button onclick="addProduct()">Добавить</button>
+<button onclick="closeAdmin()">Закрыть</button>
+</div>
+</div>
+
+<div id="ordersList">
+<h3>Заказы</h3>
+<div id="ordersContent"></div>
+</div>
+
+<button onclick="openAdmin()" style="position:fixed; bottom:20px; right:20px; background:#ff2d2d; color:#fff; border:none; border-radius:50%; width:50px; height:50px; font-size:24px; cursor:pointer;">+</button>
+
+<script>
+function ageAllowed(){ document.getElementById('ageCheck').style.display='none'; }
+function ageDenied(){ alert('Доступ только для лиц старше 18 лет.'); document.body.innerHTML='<h2 style="text-align:center;margin-top:50px;color:#ff2d2d;">Доступ запрещен</h2>'; }
+
+let products = [
+{name:"Berry Juice 30ml", price:"180", img:"images/berry.jpg"},
+{name:"Mango Blast 30ml", price:"200", img:"images/mango.jpg"},
+{name:"Watermelon Ice 30ml", price:"190", img:"images/watermelon.jpg"}
+];
+
+let cart = [];
+let orders = [];
+
+function renderProducts(){
+const container = document.getElementById('products');
+container.innerHTML='';
+products.forEach((p,i)=>{
+const div = document.createElement('div');
+div.className='product';
+div.innerHTML = `<img src="${p.img}"><h4>${p.name}</h4><p>${p.price} грн</p>
+<button onclick="addToCart(${i})">Купить</button>
+<button onclick="removeProduct(${i})" style="position:absolute;top:5px;right:5px;background:#e74c3c;color:white;border:none;border-radius:50%;width:25px;height:25px;cursor:pointer;">✖</button>`;
+container.appendChild(div);
+});
+}
+
+function addToCart(i){ cart.push(products[i]); updateCart(); document.getElementById('cart').style.display='block'; }
+function updateCart(){ const cartDiv = document.getElementById('cartItems'); cartDiv.innerHTML=''; cart.forEach(p=>{const d=document.createElement('div'); d.textContent=`${p.name} (${p.price} грн)`; cartDiv.appendChild(d); }); }
+function showOrderPanel(){ if(cart.length===0){ alert('Корзина пустая!'); return; } document.getElementById('orderPanel').style.display='flex'; }
+function closeOrderPanel(){ document.getElementById('orderPanel').style.display='none'; }
+
+function submitOrder(){
+const name=document.getElementById('orderName').value;
+const surname=document.getElementById('orderSurname').value;
+const phone=document.getElementById('orderPhone').value;
+const city=document.getElementById('orderCity').value;
+const nova=document.getElementById('orderNova').value;
+if(!name||!surname||!phone||!city||!nova){ alert("Заполните все поля!"); return; }
+
+let orderText=`Новый заказ:\nИмя: ${name}\nФамилия: ${surname}\nТелефон: ${phone}\nГород: ${city}\nНомер Новой почты: ${nova}\nТовары:\n`;
+cart.forEach(p=>{orderText+=`${p.name} (${p.price} грн)\n`;});
+
+// Сохраняем в массив orders и отображаем
+orders.push(orderText);
+renderOrders();
+
+alert('Заказ сохранён!');
+cart=[];
+updateCart();
+closeOrderPanel();
+document.getElementById('cart').style.display='none';
+}
+
+function renderOrders(){
+const ordersDiv = document.getElementById('ordersContent');
+ordersDiv.innerHTML='';
+orders.forEach((o,i)=>{ const d=document.createElement('div'); d.style.borderTop='1px solid #555'; d.style.padding='5px 0'; d.textContent=o; ordersDiv.appendChild(d); });
+document.getElementById('ordersList').style.display=orders.length>0?'block':'none';
+}
+
+const adminPassword = '1234';
+function openAdmin(){ let p=prompt('Введите пароль админа:'); if(p===adminPassword){ document.getElementById('adminPanel').style.display='flex'; }else{ alert('Неверный пароль!'); } }
+function closeAdmin(){ document.getElementById('adminPanel').style.display='none'; }
+function addProduct(){ let name=document.getElementById('pName').value; let price=document.getElementById('pPrice').value; let img=document.getElementById('pImg').value; if(!name||!price||!img){ alert('Заполните все поля!'); return; } products.push({name,price,img}); renderProducts(); closeAdmin(); alert('Товар добавлен!'); }
+function removeProduct(i){ let p=prompt('Введите пароль админа:'); if(p!==adminPassword){ alert('Неверный пароль!'); return; } products.splice(i,1); renderProducts(); }
+
+renderProducts();
+</script>
+
+</body>
+</html>
